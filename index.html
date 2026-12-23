@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Simulador FTTH</title>
+<style>
+:root{--bg:#0f1318;--pn:#171c23;--pn2:#1e242d;--bd:#2a323e;--tx:#e6eaf0;--mu:#8b96a5;--ac:#35d0ba;--ok:#3ddc84;--warn:#ffc24b;--bad:#ff5d5d;--off:#8a94a3}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--pn);border-bottom:1px solid var(--bd);flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:7px;margin-right:6px}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--ac);box-shadow:0 0 10px var(--ac)}
+input,select{background:var(--pn2);border:1px solid var(--bd);border-radius:6px;padding:5px 7px;min-width:0}
+input:focus,select:focus{outline:1px solid var(--ac);border-color:var(--ac)}
+.btn{background:var(--pn2);border:1px solid var(--bd);border-radius:6px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--ac)}
+.btn.danger:hover{border-color:var(--bad);color:var(--bad)}
+.sp{flex:1}
+#searchbox{position:relative}
+#q{width:230px}
+#qres{position:absolute;top:100%;left:0;right:0;background:var(--pn);border:1px solid var(--bd);border-radius:6px;margin-top:3px;z-index:30;max-height:240px;overflow:auto;display:none}
+#qres div{padding:6px 8px;cursor:pointer;border-bottom:1px solid var(--bd);font-size:12px}
+#qres div:hover{background:var(--pn2)}
+main{flex:1;display:flex;min-height:0}
+#tools{width:78px;background:var(--pn);border-right:1px solid var(--bd);display:flex;flex-direction:column;gap:3px;padding:6px 5px;overflow:auto}
+#tools button{background:none;border:1px solid transparent;border-radius:7px;padding:5px 2px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--mu)}
+#tools button:hover{background:var(--pn2);color:var(--tx)}
+#tools button.on{background:var(--pn2);border-color:var(--ac);color:var(--tx)}
+#tools svg{width:26px;height:22px}
+#tools kbd{font:9px ui-monospace,monospace;opacity:.6}
+#tools hr{width:100%;border:0;border-top:1px solid var(--bd);margin:3px 0}
+#mapwrap{flex:1;position:relative;min-width:0;background:#1b2129}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.ov{position:absolute;background:rgba(15,19,24,.88);border:1px solid var(--bd);border-radius:7px;padding:6px 9px;font-size:12px}
+#cableopts{top:8px;left:8px;display:none;align-items:center;gap:8px}
+#hint{top:50%;left:50%;transform:translate(-50%,-50%);max-width:380px;padding:14px 18px;font-size:13px;pointer-events:none}
+#hint b{color:var(--ac)}
+#hint ol{margin:6px 0 0;padding-left:18px}
+#scale{bottom:8px;left:8px;padding:3px 7px;font:11px ui-monospace,monospace}
+#scale i{display:block;height:4px;border:1px solid var(--tx);border-top:0;margin-top:2px}
+#coords{bottom:8px;left:150px;padding:3px 7px;font:11px ui-monospace,monospace;color:var(--mu)}
+#attr{bottom:8px;right:8px;padding:2px 6px;font-size:10px;color:var(--mu)}
+#legend{top:8px;right:8px;display:flex;gap:10px;font-size:11px}
+#legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+#notile{top:44px;left:50%;transform:translateX(-50%);display:none;color:var(--warn);max-width:80%}
+#toast{bottom:40px;left:50%;transform:translateX(-50%);display:none;border-color:var(--ac);z-index:20}
+#side{width:340px;background:var(--pn);border-left:1px solid var(--bd);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--bd)}
+.tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:8px 4px;cursor:pointer;color:var(--mu)}
+.tabs button.on{color:var(--tx);border-bottom-color:var(--ac)}
+#panel{flex:1;overflow:auto;padding:10px 12px 30px}
+h3{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:7px}
+h4{margin:14px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu);font-weight:600}
+.f{display:grid;grid-template-columns:1fr 128px;gap:6px;align-items:center;margin:4px 0}
+.f label{color:var(--mu)}
+.f input,.f select{width:100%}
+.big{font:700 26px ui-monospace,monospace;letter-spacing:-.02em}
+.card{background:var(--pn2);border:1px solid var(--bd);border-radius:8px;padding:9px 10px;margin:6px 0}
+.st-ok{color:var(--ok)}.st-warn{color:var(--warn)}.st-bad{color:var(--bad)}.st-off{color:var(--off)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{padding:3px 4px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle}
+th{color:var(--mu);font-weight:500;font-size:11px}
+td.n,th.n{text-align:right;font-family:ui-monospace,monospace;white-space:nowrap}
+td select{width:100%;padding:2px 4px;font-size:11.5px}
+.chip{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #0008;vertical-align:-1px;margin-right:5px}
+.row{cursor:pointer}.row:hover td{background:#ffffff0a}
+.mu{color:var(--mu)}.small{font-size:11.5px}
+.warnli{color:var(--warn);margin:3px 0;font-size:12px}
+details summary{cursor:pointer;color:var(--mu);margin:6px 0}
+.acts{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+#topov,#menu{display:contents}
+.mob,#bMenu,#bSheet,#bEnd,#hintx{display:none}
+#notile{cursor:pointer}
+/* ---------- celular ---------- */
+@media(max-width:820px),(max-height:500px){
+ .desk{display:none!important}.mob{display:inline}
+ html,body{overscroll-behavior:none}
+ body{height:100dvh;font-size:14px;-webkit-text-size-adjust:100%}
+ button,select,input,summary,.row{touch-action:manipulation}
+ input,select{font-size:16px;min-height:40px}
+ .btn{min-height:40px;padding:5px 12px}
+ header{position:relative;z-index:40;gap:6px;padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));padding-top:max(6px,env(safe-area-inset-top))}
+ .brand{font-size:0;gap:0;margin:0 2px}
+ .sp{display:none}
+ #pname{flex:1 1 90px;width:auto!important;order:1}
+ #bUndo{order:2;font-size:20px;line-height:1;min-width:44px;padding:5px}#bOpen{order:2;border-color:var(--ac);color:var(--ac)}#bMenu{display:block;order:3}
+ #searchbox{order:4;flex:1 1 55%}#q{width:100%}
+ #layer{order:5;flex:1 1 30%;width:0}
+ #qres{max-height:45dvh}#qres div{padding:11px 10px;font-size:14px}
+ #menu{display:none;position:absolute;top:calc(100% - 2px);right:8px;width:210px;flex-direction:column;gap:6px;padding:8px;background:var(--pn);border:1px solid var(--bd);border-radius:10px;box-shadow:0 10px 30px #000a}
+ #menu.open{display:flex}#menu .btn{min-height:46px;text-align:left}
+ main{flex-direction:column}
+ #mapwrap{flex:1 1 0;min-height:0}
+ #side{order:2;width:auto;border-left:0;border-top:1px solid var(--bd)}
+ #tools{order:3;width:auto;flex:none;flex-direction:row;gap:2px;border-right:0;border-top:1px solid var(--bd);padding:4px 4px max(4px,env(safe-area-inset-bottom));overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+ #tools::-webkit-scrollbar{display:none}
+ #tools button{flex:0 0 auto;min-width:62px;min-height:48px;font-size:11px;justify-content:center;padding:4px}
+ #tools kbd{display:none}
+ #tools hr{width:0;border:0;border-left:1px solid var(--bd);margin:6px 2px;flex:none}
+ .tabs{border-bottom:0}.tabs button{min-height:42px}
+ #bSheet{display:block;flex:0 0 48px;font-size:18px;line-height:1}
+ #side:not(.open) .tabs button.on{color:var(--mu);border-bottom-color:transparent}
+ #side:not(.open) #panel{display:none}
+ #side.open .tabs{border-bottom:1px solid var(--bd)}
+ #panel{flex:none;height:42dvh;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ .f{grid-template-columns:1fr minmax(128px,44%);gap:8px;margin:6px 0}
+ table{font-size:13px}td,th{padding:7px 4px}td select{font-size:16px}
+ details summary,.warnli{padding:8px 0;margin:0}
+ #topov{position:absolute;top:8px;left:8px;right:8px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+ #topov .ov{position:static;transform:none;max-width:100%}
+ #topov #cableopts,#topov #notile{pointer-events:auto}
+ #cableopts{flex-wrap:wrap;gap:6px 8px}#cableopts select{width:74px}
+ #cableopts .mob{flex:1 1 100%}#cableopts.run .mob{display:none}
+ #cableopts.run #bEnd{display:block;margin-left:auto;border-color:var(--ac);color:var(--ac)}
+ #legend{flex-wrap:wrap;gap:2px 10px;padding:4px 8px}
+ #mapwrap.empty #legend{display:none}
+ #hint{width:calc(100% - 24px);max-width:440px;max-height:calc(100% - 24px);overflow:auto;pointer-events:auto;font-size:14px;background:rgba(15,19,24,.96);z-index:15}
+ #hint li{margin:5px 0}
+ #hintx{display:block;width:100%;position:sticky;bottom:0;box-shadow:0 0 0 14px #0f1318;margin-top:12px;border-color:var(--ac)}
+ #hint.off{display:none!important}
+ #coords{display:none}
+ #attr{max-width:calc(100% - 160px)}
+ #toast{width:max-content;max-width:calc(100% - 24px)}
+}
+@media(max-height:500px){
+ header{flex-wrap:nowrap}#pname,#searchbox,#layer{flex:1 1 0}#bUndo,#bOpen,#bMenu{order:6}
+ main{flex-direction:row}
+ #tools{order:0;width:74px;flex-direction:column;overflow-x:hidden;overflow-y:auto;border-top:0;border-right:1px solid var(--bd);padding-left:max(4px,env(safe-area-inset-left));box-sizing:content-box}
+ #tools button{min-width:0}
+ #tools hr{width:100%;border:0;border-top:1px solid var(--bd);margin:3px 0}
+ #mapwrap{min-width:0}
+ #side{border-top:0;border-left:1px solid var(--bd);width:300px}
+ #panel{flex:1;height:auto}
+ #side:not(.open){width:48px}#side:not(.open) .tabs button:not(#bSheet){display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand"><i></i>Simulador FTTH</span>
+  <input id="pname" title="Nombre del proyecto" style="width:150px">
+  <span id="searchbox"><input id="q" enterkeyhint="search" placeholder="Buscar lugar o pegar lat, lon ⏎"><div id="qres"></div></span>
+  <select id="layer" title="Mapa base"></select>
+  <span class="sp"></span>
+  <button class="btn" id="bUndo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><span class="desk">Deshacer</span><span class="mob">↶</span></button>
+  <button class="btn" id="bOpen">Abrir</button>
+  <button class="btn" id="bMenu" aria-expanded="false">Menú</button>
+  <div id="menu">
+  <button class="btn" id="bSave">Guardar</button>
+  <button class="btn" id="bKml" title="Exporta el diseño para verlo en Google Earth">Exportar KML</button>
+  <button class="btn danger" id="bClear">Limpiar</button>
+  </div>
+  <input type="file" id="file" accept=".json,.kml,.kmz" hidden>
+</header>
+<main>
+  <nav id="tools"></nav>
+  <div id="mapwrap">
+    <canvas id="map"></canvas>
+    <div id="topov">
+    <div class="ov" id="cableopts">Cable de <select id="ch"></select> hilos <button class="btn" id="bEnd">Terminar</button><span class="mob mu">Toca un elemento para empezar y luego el mapa para ir poniendo postes.</span><span class="mu desk">· clic en un elemento para empezar, clic en el mapa para ir poniendo postes · Esc termina</span></div>
+    <div class="ov" id="legend"><span><i style="background:var(--ok)"></i>En rango</span><span><i style="background:var(--warn)"></i>Margen bajo</span><span><i style="background:var(--bad)"></i>Fuera de rango</span><span><i style="background:#241b33;border:1.5px dashed #c79bff;border-radius:2px"></i>NAP-NX<span class="desk"> ampliación</span></span></div>
+    <div class="ov" id="notile">No se pudo cargar el mapa base (sin internet o bloqueado). El simulador sigue funcionando sobre la cuadrícula. <span class="mob">La vista previa de archivos del celular puede bloquearlo; desde un enlace web en Safari o Chrome sí debe cargar. <u>Cerrar aviso</u></span></div>
+    </div>
+    <div class="ov" id="hint"><div class="desk"><b>Para empezar</b><ol><li>Busca tu población arriba (o pega coordenadas) y acerca el mapa. Con <b>Abrir</b> puedes importar tus postes desde un <b>.kmz</b>.</li><li>Elige <b>OLT</b> y haz clic donde va el site.</li><li>Con <b>Cable</b>, clic en la OLT y luego ve haciendo clic por la ruta: cada clic pone un poste.</li><li>Coloca <b>Splitter</b>, <b>Caja NAP</b>, <b>Reserva</b> o <b>Empalme</b> sobre el cable y <b>Clientes</b> cerca de una NAP.</li><li>Selecciona cualquier elemento para cambiar splitter, hilos y ver su potencia.</li></ol></div><div class="mob"><b>Para empezar</b><ol><li>Busca tu población arriba, o con <b>Abrir</b> carga tu proyecto o tus postes (<b>.json, .kmz, .kml</b>).</li><li>Elige <b>OLT</b> en la barra de herramientas y toca donde va el site.</li><li>Con <b>Cable</b>, toca la OLT y luego la ruta: cada toque pone un poste. <b>Terminar</b> cierra el cable.</li><li>Coloca <b>Splitter</b>, <b>Caja NAP</b>, <b>Reserva</b> o <b>Empalme</b> sobre el cable y <b>Clientes</b> cerca de una NAP.</li><li>Con <b>Seleccionar</b>, toca un elemento para ver su potencia y editarlo. Ya seleccionado, arrástralo para moverlo.</li></ol></div><button class="btn" id="hintx">Entendido</button></div>
+    <div class="ov" id="scale"></div>
+    <div class="ov" id="coords"></div>
+    <div class="ov" id="attr"></div>
+    <div class="ov" id="toast"></div>
+  </div>
+  <aside id="side">
+    <div class="tabs"><button data-tab="elem" class="on">Elemento</button><button data-tab="res">Resumen</button><button data-tab="cfg">Parámetros</button><button id="bSheet" aria-label="Mostrar u ocultar panel">▴</button></div>
+    <div id="panel"></div>
+  </aside>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Un proyecto incluido en el archivo (#precarga) se guarda aparte, para no mezclarse con otros proyectos del navegador
+const PRE=(()=>{const e=$('#precarga');try{return e?JSON.parse(e.textContent):null}catch(_){return null}})();
+const TILE=256,KEY='ftth-sim-v1'+(PRE?':'+PRE.name:'');
+const LAYERS={
+ sat:{n:'Satélite',max:18,at:'Imágenes © Esri, Maxar, Earthstar Geographics',u:(x,y,z)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`},
+ calles:{n:'Calles',max:20,at:'© OpenStreetMap · © CARTO',u:(x,y,z)=>`https://${'abcd'[(x+y)%4]}.basemaps.cartocdn.com/rastertiles/voyager/${z}/${x}/${y}.png`},
+ osm:{n:'OpenStreetMap',max:19,at:'© OpenStreetMap',u:(x,y,z)=>`https://tile.openstreetmap.org/${z}/${x}/${y}.png`},
+ none:{n:'Sin mapa (cuadrícula)',at:''}};
+const TYPES={
+ olt:{n:'OLT',pre:'OLT',col:'#4c8dff',key:'o',d:{fus:0,con:1,res:0}},
+ poste:{n:'Poste',pre:'P',col:'#e8ecf2',key:'p',d:{fus:0,con:0,res:0}},
+ reserva:{n:'Reserva',pre:'R',col:'#ff9f43',key:'r',d:{fus:0,con:0,res:30}},
+ empalme:{n:'Empalme',pre:'E',col:'#b98cff',key:'e',d:{fus:1,con:0,res:0}},
+ splitter:{n:'Splitter',pre:'SP',col:'#ffd84a',key:'s',d:{fus:2,con:0,res:0}},
+ nap:{n:'Caja NAP',pre:'NAP',col:'#35d0ba',key:'n',d:{fus:1,con:1,res:0}},
+ nx:{n:'NAP-NX',pre:'NAP-NX',col:'#c79bff',key:'x',d:{fus:1,con:1,res:0}},
+ onu:{n:'Cliente',pre:'C',col:'#3ddc84',key:'u',d:{fus:0,con:1,res:0}}};
+const HILOS=[1,2,4,6,8,12,24,36,48,72,96,144];
+const SPLS=[2,4,8,16,32,64];
+// Pérdidas típicas de splitter desbalanceado (FBT): % menor -> [pérdida rama menor, pérdida rama mayor] dB
+const TAP={1:[21.6,0.3],2:[18.7,0.4],5:[14.6,0.5],10:[11.0,0.7],15:[9.6,1.0],20:[7.9,1.4],25:[6.95,1.7],30:[6.0,1.9],35:[5.35,2.35],40:[4.7,2.7],45:[4.15,3.15],50:[3.7,3.7]};
+const COL=[['Azul','#2f6bff'],['Naranja','#ff8a1f'],['Verde','#22b14c'],['Café','#8b5a2b'],['Gris','#9aa0a6'],['Blanco','#ffffff'],['Rojo','#e53935'],['Negro','#111111'],['Amarillo','#ffd600'],['Violeta','#8e44ad'],['Rosa','#ff7eb6'],['Aguamarina','#40e0d0']];
+const hn=k=>(k>12?'T'+Math.ceil(k/12)+'·':'')+COL[(k-1)%12][0];
+const chip=k=>`<span class="chip" style="background:${COL[(k-1)%12][1]}"></span>`;
+const CFG0={att:0.25,attUp:0.35,fus:0.1,con:0.5,holg:3,sens:-27,mar:2,ovl:-8,onuTx:2,oltSens:-30,spl:{2:3.7,4:7.3,8:10.5,16:13.7,32:17.1,64:20.5}};
+const fresh=()=>({name:'Mi red FTTH',view:{lat:23.6,lon:-102.5,z:5},layer:'sat',nodes:[],cables:[],cnt:{},seq:1,cfg:JSON.parse(JSON.stringify(CFG0))});
+const IH=new Map();const ihOf=n=>IH.get(n.id)||n.ih||1;
+let S=fresh(),R=null,tool='sel',sel=null,chain=null,tab='elem',undo=[],showAll=false;
+let nuevo=false;try{const j=localStorage.getItem(KEY);if(j)load(JSON.parse(j));else nuevo=!!PRE}catch(e){nuevo=!!PRE}
+if(nuevo)load(JSON.parse(JSON.stringify(PRE)));
+function load(o){const f=fresh();S=Object.assign(f,o);S.cfg=Object.assign(JSON.parse(JSON.stringify(CFG0)),o.cfg||{});S.cfg.spl=Object.assign({},CFG0.spl,(o.cfg||{}).spl||{});if(!LAYERS[S.layer])S.layer='sat';sel=null;chain=null}
+let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},500)}
+function snapshot(){undo.push(JSON.stringify({nodes:S.nodes,cables:S.cables,cnt:S.cnt,seq:S.seq,cfg:S.cfg}));if(undo.length>60)undo.shift()}
+function doUndo(){const j=undo.pop();if(!j)return toast('Nada que deshacer');Object.assign(S,JSON.parse(j));sel=null;chain=null;recalc()}
+
+/* ---------- geometría ---------- */
+const lon2x=(lon,z)=>(lon+180)/360*TILE*2**z;
+const lat2y=(lat,z)=>{const s=Math.sin(Math.max(-85.05,Math.min(85.05,lat))*Math.PI/180);return(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*TILE*2**z};
+const x2lon=(x,z)=>x/(TILE*2**z)*360-180;
+const y2lat=(y,z)=>180/Math.PI*Math.atan(Math.sinh(Math.PI-2*Math.PI*y/(TILE*2**z)));
+function dist(a,b){const r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r,h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 12742000*Math.asin(Math.sqrt(h))}
+const node=id=>S.nodes.find(n=>n.id===id);
+const cable=id=>S.cables.find(c=>c.id===id);
+const geoLen=c=>{const a=node(c.a),b=node(c.b);return a&&b?dist(a,b):0};
+const cableLen=c=>geoLen(c)*(1+S.cfg.holg/100)+(+c.ext||0);
+const splits=n=>n.t==='splitter'||n.t==='nap'||n.t==='nx';
+const fdb=p=>(p<0?'−':p>0?'+':'')+Math.abs(p).toFixed(1);
+const fm=m=>m>=1000?(m/1000).toFixed(2)+' km':Math.round(m)+' m';
+const st=p=>p==null?'off':p>S.cfg.ovl?'bad':p>=S.cfg.sens+S.cfg.mar?'ok':p>=S.cfg.sens?'warn':'bad';
+const stN=p=>p==null?'off':p>=S.cfg.sens+S.cfg.mar?'ok':p>=S.cfg.sens?'warn':'bad';
+const STC={ok:'#3ddc84',warn:'#ffc24b',bad:'#ff5d5d',off:'#8a94a3'};
+const STT=p=>p==null?'Sin señal':p>S.cfg.ovl?'Saturación (demasiada potencia)':p>=S.cfg.sens+S.cfg.mar?'Dentro de rango':p>=S.cfg.sens?'Margen bajo':'Por debajo de la sensibilidad';
+
+/* ---------- cálculo óptico ---------- */
+const loss=(s,t,d)=>({p:s.p-d,m:s.m,pon:s.pon,tr:[...s.tr,{t,d:-d}]});
+function fiber(s,m){if(!(m>0))return s;const d=m/1000*S.cfg.att,tr=s.tr.slice(),l=tr[tr.length-1];
+ if(l&&l.f)tr[tr.length-1]={f:1,m:l.m+m,d:l.d-d};else tr.push({f:1,m,d:-d});return{p:s.p-d,m:s.m+m,pon:s.pon,tr}}
+function srcName(m,n){if(!m||m.t==='none')return m&&m.full?'Sin puerto libre':'Sin conexión';
+ if(m.t==='pon')return'PON '+m.i;
+ if(m.t==='spl')return n.spl>1?'Splitter salida '+m.i:(n.tap?'Derivación '+n.tap+'%':'Salida directa');
+ if(splits(n)&&m.i===ihOf(n))return n.tap?'Continúa '+(100-n.tap)+'% (hilo '+m.i+')':'Hilo '+m.i+' (entra al splitter)';
+ return'Paso hilo '+m.i+' · '+hn(m.i)}
+function compute(){
+ const N=new Map(S.nodes.map(n=>[n.id,n])),out=new Map(),inc=new Map();
+ for(const c of S.cables){if(!N.has(c.a)||!N.has(c.b))continue;if(!out.has(c.a))out.set(c.a,[]);out.get(c.a).push(c);inc.set(c.b,c)}
+ const res={node:new Map(),cable:new Map(),warn:[],N,out,inc},seen=new Set(),cfg=S.cfg;
+ const visit=(n,inSig,nin)=>{
+  if(seen.has(n.id))return;seen.add(n.id);
+  let sig=inSig;if(n.res>0)sig=sig.map(s=>s&&fiber(s,+n.res));
+  const nl=(+n.fus||0)*cfg.fus+(+n.con||0)*cfg.con+(+n.ext||0);
+  const parts=[];if(n.fus>0)parts.push(n.fus+(n.fus>1?' fusiones':' fusión'));if(n.con>0)parts.push(n.con+' conector'+(n.con>1?'es':''));if(+n.ext)parts.push('extra');
+  const addNL=s=>nl?loss(s,n.name+': '+parts.join(' + '),nl):s;
+  const r={in:sig,nin,nOut:0,used:0,ports:[]};res.node.set(n.id,r);
+  if(n.t==='onu'){const s=sig.find(x=>x);r.sig=s?addNL(s):null}
+  if(splits(n)){r.nOut=Math.max(+n.spl||1,1);let ih=+n.ih||0;if(!ih||ih>nin){ih=sig.findIndex(x=>x);if(ih<1)ih=1}r.ih=ih;IH.set(n.id,ih);const base=sig[ih];
+   if(base){let a=addNL(base);r.A=a;
+    if(n.tap&&TAP[n.tap]){r.T=loss(a,`${n.name}: desbalanceado ${n.tap}/${100-n.tap}, rama ${100-n.tap}%`,TAP[n.tap][1]);a=loss(a,`${n.name}: desbalanceado ${n.tap}/${100-n.tap}, rama ${n.tap}%`,TAP[n.tap][0])}
+    if(n.spl>1)a=loss(a,`${n.name}: splitter 1:${n.spl}`,cfg.spl[n.spl]);r.S=a}}
+  const cs=out.get(n.id)||[],usedS=new Set(),usedSrc=new Set();
+  for(const c of cs)for(let k=1;k<=c.h;k++){const m=c.map&&c.map[k];if(m&&m.t==='spl')usedS.add(m.i)}
+  let nx=1;const takeS=()=>{while(usedS.has(nx))nx++;if(nx<=r.nOut){usedS.add(nx);return nx}return 0};
+  for(const c of cs){const arr=[],src=[],len=cableLen(c),to=N.get(c.b),toOnu=to.t==='onu';
+   for(let k=1;k<=c.h;k++){
+    let m=c.map&&c.map[k];const auto=!m;
+    if(auto){
+     if(n.t==='olt')m=k<=n.npon?{t:'pon',i:k}:{t:'none'};
+     else if(n.t==='onu')m={t:'none'};
+     else if(n.t==='nap'||n.t==='nx'){if(toOnu){if(k===1){const j=takeS();m=j?{t:'spl',i:j}:{t:'none',full:1}}else m={t:'none'}}else m=k<=nin?{t:'pass',i:k}:{t:'none'}}
+     else if(n.t==='splitter'){const j=takeS();m=j?{t:'spl',i:j}:(k<=nin?{t:'pass',i:k}:{t:'none'})}
+     else m=k<=nin?{t:'pass',i:k}:{t:'none'}}
+    let s=null;
+    if(m.t==='pon'){if(n.t==='olt'&&m.i<=n.npon)s=addNL({p:+n.tx,m:0,pon:n.name+' · PON '+m.i,tr:[{t:n.name+' · PON '+m.i+' (Tx)',d:+n.tx}]})}
+    else if(m.t==='spl'){if(splits(n)&&m.i<=r.nOut){s=r.S||null;r.used++;r.ports.push({i:m.i,c,k})}}
+    else if(m.t==='pass'){if(splits(n)){s=m.i===r.ih?(r.T||null):(sig[m.i]||null)}else if(n.t!=='olt'&&n.t!=='onu')s=sig[m.i]?addNL(sig[m.i]):null}
+    if(m.t!=='none'){const key=m.t+m.i;if(usedSrc.has(key))res.warn.push({id:n.id,t:`${n.name}: "${srcName(m,n)}" está asignado a más de un hilo de salida`});usedSrc.add(key)}
+    if(m.full)res.warn.push({id:to.id,t:`${to.name}: ${n.name} no tiene puertos libres`});
+    arr[k]=s?fiber(s,len):null;src[k]=Object.assign({auto},m)}
+   res.cable.set(c.id,{sig:arr,src,len});visit(to,arr,c.h)}};
+ for(const n of S.nodes)if(n.t==='olt')visit(n,[],0);
+ for(const n of S.nodes)if(!seen.has(n.id)&&!inc.has(n.id))visit(n,[],0);
+ for(const n of S.nodes){if(n.t!=='onu')continue;const r=res.node.get(n.id),p=r&&r.sig?r.sig.p:null,s=st(p);
+  if(s==='off'){if(!res.warn.some(w=>w.id===n.id))res.warn.push({id:n.id,t:n.name+': sin señal'})}
+  else if(s==='bad')res.warn.push({id:n.id,t:`${n.name}: ${fdb(p)} dBm, ${p>S.cfg.ovl?'saturación':'por debajo de la sensibilidad'}`})}
+ return res}
+
+/* ---------- edición ---------- */
+function mk(t,ll){const T=TYPES[t];S.cnt[t]=(S.cnt[t]||0)+1;
+ const n=Object.assign({id:'n'+S.seq++,t,name:T.pre+'-'+S.cnt[t],lat:ll.lat,lon:ll.lon,ext:0},T.d);
+ if(t==='olt'){n.npon=1;n.tx=5}if(splits(n)){n.ih=0;n.tap=0;n.spl=8}
+ S.nodes.push(n);return n}
+function setType(n,t){const old=TYPES[n.t];if(new RegExp('^'+old.pre+'-\\d+$').test(n.name)){S.cnt[t]=(S.cnt[t]||0)+1;n.name=TYPES[t].pre+'-'+S.cnt[t]}
+ n.t=t;Object.assign(n,TYPES[t].d);if(t==='olt'){n.npon=n.npon||1;if(n.tx==null)n.tx=5}if(splits(n)){n.ih=n.ih||0;n.tap=n.tap||0;n.spl=n.spl||8}}
+const parentOf=id=>S.cables.find(c=>c.b===id);
+function link(aId,bId,h){
+ if(aId===bId)return false;
+ if(S.cables.some(c=>(c.a===aId&&c.b===bId)||(c.a===bId&&c.b===aId))){toast('Esos dos elementos ya están unidos');return false}
+ let a=node(aId),b=node(bId);
+ const fed=n=>n.t==='olt'||!!parentOf(n.id);
+ if(b.t==='olt'||parentOf(b.id)){if(a.t!=='olt'&&!parentOf(a.id)){const x=a;a=b;b=x}else{toast(b.name+' ya tiene un cable de alimentación');return false}}
+ if(a.t==='onu'){toast('Un cliente no puede alimentar a otro elemento');return false}
+ for(let p=a,i=0;p&&i<1e4;i++){if(p.id===b.id){toast('Eso formaría un anillo; la red debe ser en árbol');return false}const c=parentOf(p.id);p=c?node(c.a):null}
+ S.cables.push({id:'c'+S.seq++,a:a.id,b:b.id,h:b.t==='onu'?1:h,ext:0,map:{}});return true}
+function splitCable(c,n){const i=S.cables.indexOf(c),nc={id:'c'+S.seq++,a:n.id,b:c.b,h:c.h,ext:0,map:{}};c.b=n.id;S.cables.splice(i+1,0,nc)}
+function delNode(n){const ins=parentOf(n.id),outs=S.cables.filter(c=>c.a===n.id);
+ if(ins&&outs.length===1&&['poste','reserva','empalme'].includes(n.t)){const o=outs[0];o.a=ins.a;o.map=ins.map;S.cables.splice(S.cables.indexOf(o),1);S.cables[S.cables.indexOf(ins)]=o}
+ else S.cables=S.cables.filter(c=>c.a!==n.id&&c.b!==n.id);
+ S.nodes=S.nodes.filter(x=>x!==n)}
+function delSel(){if(!sel)return;snapshot();if(sel.k==='n'){const n=node(sel.id);if(n)delNode(n)}else S.cables=S.cables.filter(c=>c.id!==sel.id);sel=null;recalc();sheet(false)}
+function applyRun(c){const pass=n=>n&&(n.t==='poste'||n.t==='reserva');let x=c;
+ for(let i=0;i<1e4;i++){const a=node(x.a);if(!pass(a))break;const p=parentOf(a.id);if(!p||S.cables.filter(q=>q.a===a.id).length!==1)break;p.h=c.h;x=p}
+ x=c;for(let i=0;i<1e4;i++){const b=node(x.b);if(!pass(b))break;const o=S.cables.filter(q=>q.a===b.id);if(o.length!==1)break;o[0].h=c.h;x=o[0]}}
+
+/* ---------- mapa ---------- */
+const MOBQ=matchMedia('(max-width:820px),(max-height:500px)'),mob=()=>MOBQ.matches;
+const cv=$('#map'),ctx=cv.getContext('2d'),wrap=$('#mapwrap');let W=0,H=0,DPR=1,need=false,mouse=null;
+const V=S.view;const tiles=new Map();let tLoads=0,tErrs=0,noTileOff=false;
+function resize(){DPR=window.devicePixelRatio||1;W=wrap.clientWidth;H=wrap.clientHeight;cv.width=W*DPR;cv.height=H*DPR;redraw()}
+new ResizeObserver(resize).observe(wrap);
+const proj=ll=>[lon2x(ll.lon,S.view.z)-lon2x(S.view.lon,S.view.z)+W/2,lat2y(ll.lat,S.view.z)-lat2y(S.view.lat,S.view.z)+H/2];
+const unproj=(x,y)=>({lon:x2lon(lon2x(S.view.lon,S.view.z)+x-W/2,S.view.z),lat:y2lat(lat2y(S.view.lat,S.view.z)+y-H/2,S.view.z)});
+function pan(dx,dy){const v=S.view;v.lon=x2lon(lon2x(v.lon,v.z)-dx,v.z);v.lat=y2lat(lat2y(v.lat,v.z)-dy,v.z);redraw();save()}
+function zoomAt(x,y,z){const v=S.view,ll=unproj(x,y);v.z=Math.max(3,Math.min(22,z));v.lon=x2lon(lon2x(ll.lon,v.z)-(x-W/2),v.z);v.lat=y2lat(lat2y(ll.lat,v.z)-(y-H/2),v.z);redraw();save()}
+function goTo(lat,lon,z){S.view.lat=lat;S.view.lon=lon;if(z)S.view.z=z;redraw();save()}
+// encuadra todos los elementos en la pantalla
+function fit(){if(!S.nodes.length||!W||!H)return;const X=S.nodes.map(n=>lon2x(n.lon,0)),Y=S.nodes.map(n=>lat2y(n.lat,0)),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y);
+ goTo(y2lat((y0+y1)/2,0),x2lon((x0+x1)/2,0),Math.max(3,Math.min(17.5,Math.log2(Math.min((W-60)/Math.max(1e-9,x1-x0),(H-110)/Math.max(1e-9,y1-y0))))))}
+function redraw(){if(!need){need=true;requestAnimationFrame(draw)}}
+function getTile(L,z,x,y){const k=S.layer+'/'+z+'/'+x+'/'+y;let t=tiles.get(k);
+ if(!t){t={img:new Image(),ok:false};tiles.set(k,t);t.img.onload=()=>{t.ok=true;tLoads++;$('#notile').style.display='none';redraw()};
+  t.img.onerror=()=>{tErrs++;if(tErrs>=4&&!tLoads&&!noTileOff)$('#notile').style.display='block'};t.img.src=L.u(x,y,z);
+  if(tiles.size>700){let i=0;for(const kk of tiles.keys()){if(i++>200)break;tiles.delete(kk)}}}
+ return t}
+function drawTiles(){const L=LAYERS[S.layer],v=S.view;
+ ctx.fillStyle='#1b2129';ctx.fillRect(0,0,W,H);
+ const tz=Math.max(0,Math.min(L.max||19,Math.round(v.z))),sc=2**(v.z-tz),cx=lon2x(v.lon,tz),cy=lat2y(v.lat,tz),n=2**tz;
+ const x0=Math.floor((cx-W/2/sc)/TILE),x1=Math.floor((cx+W/2/sc)/TILE),y0=Math.floor((cy-H/2/sc)/TILE),y1=Math.floor((cy+H/2/sc)/TILE);
+ const px=x=>Math.round((x*TILE-cx)*sc+W/2),py=y=>Math.round((y*TILE-cy)*sc+H/2);
+ if(!L.u){ctx.strokeStyle='#2a323e';ctx.lineWidth=1;ctx.beginPath();for(let x=x0;x<=x1+1;x++){ctx.moveTo(px(x)+.5,0);ctx.lineTo(px(x)+.5,H)}for(let y=y0;y<=y1+1;y++){ctx.moveTo(0,py(y)+.5);ctx.lineTo(W,py(y)+.5)}ctx.stroke();return}
+ for(let y=y0;y<=y1;y++){if(y<0||y>=n)continue;for(let x=x0;x<=x1;x++){const xx=((x%n)+n)%n,dx=px(x),dy=py(y),dw=px(x+1)-dx,dh=py(y+1)-dy,t=getTile(L,tz,xx,y);
+  if(t.ok){ctx.drawImage(t.img,dx,dy,dw,dh);continue}
+  let done=false;for(let d=1;d<=6&&tz-d>=0;d++){const p=tiles.get(S.layer+'/'+(tz-d)+'/'+(xx>>d)+'/'+(y>>d));if(p&&p.ok){const s=TILE/2**d;ctx.drawImage(p.img,(xx-((xx>>d)<<d))*s,(y-((y>>d)<<d))*s,s,s,dx,dy,dw,dh);done=true;break}}
+  if(!done){ctx.strokeStyle='#2a323e';ctx.strokeRect(dx+.5,dy+.5,dw,dh)}}}}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function pill(x,y,t,col,bold){ctx.font=(bold?'700 ':'600 ')+'11px system-ui,sans-serif';const w=ctx.measureText(t).width+10;rr(x,y-8,w,16,5);ctx.fillStyle='rgba(12,15,19,.88)';ctx.fill();ctx.fillStyle=col||'#e6eaf0';ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillText(t,x+5,y+.5);return w}
+function nodeColor(n){if(n.t==='onu'){const r=R.node.get(n.id);return STC[st(r&&r.sig?r.sig.p:null)]}return TYPES[n.t].col}
+function drawIcon(n,x,y,k){const c=nodeColor(n);ctx.lineWidth=1.5;ctx.strokeStyle='#0b0e12';ctx.fillStyle=c;
+ if(n.t==='olt'){rr(x-13*k,y-9*k,26*k,18*k,4*k);ctx.fill();ctx.stroke();if(k>.7){ctx.fillStyle='#fff';ctx.font='700 9px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('OLT',x,y+.5)}}
+ else if(n.t==='poste'){ctx.beginPath();ctx.arc(x,y,4.5*k,0,7);ctx.fill();ctx.stroke()}
+ else if(n.t==='reserva'){ctx.beginPath();ctx.arc(x,y,7*k,0,7);ctx.lineWidth=5.5*k;ctx.strokeStyle='#0b0e12';ctx.stroke();ctx.lineWidth=3*k;ctx.strokeStyle=c;ctx.stroke()}
+ else if(n.t==='empalme'){rr(x-10*k,y-5.5*k,20*k,11*k,5.5*k);ctx.fill();ctx.stroke()}
+ else if(n.t==='splitter'){ctx.beginPath();ctx.moveTo(x-8*k,y);ctx.lineTo(x+8*k,y-9*k);ctx.lineTo(x+8*k,y+9*k);ctx.closePath();ctx.fill();ctx.stroke()}
+ else if(n.t==='nap'){rr(x-9*k,y-9*k,18*k,18*k,4*k);ctx.fill();ctx.stroke();if(k>.7){ctx.fillStyle='#06211d';ctx.font='800 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('N',x,y+.5)}}
+ else if(n.t==='nx'){rr(x-11*k,y-9*k,22*k,18*k,4*k);ctx.fillStyle='#241b33';ctx.fill();ctx.setLineDash([3,2]);ctx.lineWidth=2;ctx.strokeStyle=c;ctx.stroke();ctx.setLineDash([]);if(k>.7){ctx.fillStyle=c;ctx.font='800 9px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('NX',x,y+.5)}}
+ else{ctx.beginPath();ctx.moveTo(x,y-8*k);ctx.lineTo(x+8*k,y-1*k);ctx.lineTo(x+6*k,y+7*k);ctx.lineTo(x-6*k,y+7*k);ctx.lineTo(x-8*k,y-1*k);ctx.closePath();ctx.fill();ctx.stroke()}}
+function draw(){need=false;if(!W||!R)return;const z=S.view.z;ctx.setTransform(DPR,0,0,DPR,0,0);drawTiles();
+ const k=Math.max(.45,Math.min(1,(z-10)/6)),P=new Map(S.nodes.map(n=>[n.id,proj(n)]));
+ ctx.lineCap='round';ctx.lineJoin='round';
+ for(const c of S.cables){const a=P.get(c.a),b=P.get(c.b);if(!a||!b)continue;
+  if(Math.max(a[0],b[0])<-20||Math.min(a[0],b[0])>W+20||Math.max(a[1],b[1])<-20||Math.min(a[1],b[1])>H+20)continue;
+  const rc=R.cable.get(c.id),lit=rc&&rc.sig.some(s=>s),isSel=sel&&sel.k==='c'&&sel.id===c.id,w=(c.h===1?1.6:c.h<=12?3:4.2)*Math.max(k,.6);
+  ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);
+  ctx.setLineDash([]);ctx.strokeStyle=isSel?'#fff':'rgba(8,10,13,.7)';ctx.lineWidth=w+(isSel?4:2.5);ctx.stroke();
+  ctx.strokeStyle=lit?(c.h===1?'#9be7ff':'#35d0ba'):'#9aa3ad';if(!lit)ctx.setLineDash([6,5]);ctx.lineWidth=w;ctx.stroke();ctx.setLineDash([]);
+  if((z>=17.5||isSel)&&Math.hypot(a[0]-b[0],a[1]-b[1])>110&&rc){const t=c.h+'h · '+fm(rc.len);ctx.font='600 11px system-ui';const tw=ctx.measureText(t).width+10;pill((a[0]+b[0])/2-tw/2,(a[1]+b[1])/2,t,'#cfd6df')}}
+ if(tool==='cable'&&chain&&mouse){const a=P.get(chain);if(a){ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(mouse.x,mouse.y);ctx.setLineDash([5,5]);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);
+  const d=dist(node(chain),unproj(mouse.x,mouse.y));pill(mouse.x+12,mouse.y-14,fm(d),'#fff')}}
+ const vis=[];for(const n of S.nodes){const p=P.get(n.id),x=p[0],y=p[1];if(x<-40||x>W+40||y<-40||y>H+40)continue;
+  const isSel=sel&&sel.k==='n'&&sel.id===n.id;
+  if(isSel||chain===n.id){ctx.beginPath();ctx.arc(x,y,17*Math.max(k,.7),0,7);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([])}
+  drawIcon(n,x,y,k);vis.push([n,x,y,isSel])}
+ const PRI={olt:0,splitter:1,nap:2,nx:3,onu:4,empalme:5,reserva:6,poste:7},boxes=[],ov=(a)=>boxes.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);
+ for(const [n,x,y] of vis){const r=n.t==='poste'?5:12*k;boxes.push([x-r,y-r,x+r,y+r])}
+ vis.sort((a,b)=>(b[3]-a[3])||(PRI[a[0].t]-PRI[b[0].t]));
+ ctx.font='600 11px system-ui,sans-serif';
+ for(const [n,x,y,isSel] of vis){const r=R.node.get(n.id),parts=[];
+  if(n.t==='olt'){if(z>=11||isSel)parts.push([n.name,'#fff',1])}
+  else if(splits(n)){if(z>=15||isSel){const p0=r&&r.S?r.S.p:null;parts.push([n.name,n.t==='nx'?'#d9c2ff':'#fff',1],[p0==null?'sin señal':fdb(p0)+' dBm',STC[stN(p0)],0])}}
+  else if(n.t==='onu'){if(z>=16.2||isSel){const p0=r&&r.sig?r.sig.p:null;if(z>=18||isSel)parts.push([n.name,'#fff',0]);parts.push([p0==null?'sin señal':fdb(p0),STC[st(p0)],1])}}
+  else if(isSel||(z>=18.5&&n.t!=='poste')||(z>=19.5))parts.push([n.name,'#cfd6df',0]);
+  if(!parts.length)continue;
+  const variants=[parts];if(splits(n)||n.t==='olt'){const sh=parts[0][0].replace(/\s*\(.*\)\s*$/,'');if(sh!==parts[0][0])variants.push([[sh,parts[0][1],parts[0][2]],...parts.slice(1)]);if(parts.length>1)variants.push(parts.slice(1))}
+  let pos=null,use=null;
+  for(const v of variants){const ws=v.map(q=>{ctx.font=(q[2]?'700 ':'600 ')+'11px system-ui,sans-serif';return ctx.measureText(q[0]).width+10}),w=ws.reduce((a,b)=>a+b,0)+3*(ws.length-1),off=13*k+3;
+   const cand=[[x+off,y],[x-off-w,y],[x-w/2,y-off-6],[x-w/2,y+off+6],[x+off,y-16],[x+off,y+16],[x-off-w,y-16],[x-off-w,y+16]];
+   for(const c of cand){if(!ov([c[0],c[1]-8,c[0]+w,c[1]+8])){pos=c;break}}if(pos){use=v.slice();break}}
+  if(!pos){if(!isSel)continue;pos=[x+13*k+3,y];use=parts.slice()}
+  parts.length=0;parts.push(...use);
+  let cx=pos[0];parts.forEach((q,i)=>{cx+=pill(cx,pos[1],q[0],q[1],q[2])+3});boxes.push([pos[0],pos[1]-8,cx,pos[1]+8])}
+ // escala
+ const mpp=156543.03392*Math.cos(S.view.lat*Math.PI/180)/2**z;let m=1;for(const c of [1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000,200000,500000])if(c/mpp<=120)m=c;
+ $('#scale').innerHTML=fm(m)+`<i style="width:${Math.round(m/mpp)}px"></i>`;
+ $('#attr').textContent=LAYERS[S.layer].at;$('#attr').style.display=LAYERS[S.layer].at?'':'none';
+ $('#hint').style.display=S.nodes.length?'none':'';wrap.classList.toggle('empty',!S.nodes.length);$('#cableopts').classList.toggle('run',!!chain)}
+// con el dedo se acepta más distancia y gana el elemento más cercano
+let touch=false;
+function hitNode(x,y){if(touch){let best=null,bd=22;for(const n of S.nodes){const p=proj(n),d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;best=n}}return best}
+ for(let i=S.nodes.length-1;i>=0;i--){const n=S.nodes[i],p=proj(n);if(Math.hypot(p[0]-x,p[1]-y)<=(n.t==='poste'?9:13))return n}return null}
+function hitCable(x,y){let best=null,bd=touch?16:7;for(const c of S.cables){const na=node(c.a),nb=node(c.b);if(!na||!nb)continue;const a=proj(na),b=proj(nb),dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;if(!l)continue;
+ const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/l)),d=Math.hypot(a[0]+t*dx-x,a[1]+t*dy-y);if(d<bd){bd=d;best=c}}return best}
+
+/* ---------- interacción ---------- */
+const ptrs=new Map();let down=null,pinch=null,pmid=null;
+cv.addEventListener('pointerdown',e=>{touch=e.pointerType==='touch';if(touch&&/INPUT|SELECT/.test(document.activeElement.tagName))document.activeElement.blur();try{cv.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
+ if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);pmid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};if(down&&down.snap)recalc();down=null;return}
+ if(e.button!==0)return;down={x:e.offsetX,y:e.offsetY,lx:e.offsetX,ly:e.offsetY,moved:false,node:tool==='sel'?hitNode(e.offsetX,e.offsetY):null,snap:false};
+ // con el dedo solo se mueve un elemento ya seleccionado; así no se corren postes al desplazar el mapa
+ if(touch&&down.node&&!(sel&&sel.k==='n'&&sel.id===down.node.id))down.node=null});
+cv.addEventListener('pointermove',e=>{const x=e.offsetX,y=e.offsetY;mouse={x,y};if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x,y});
+ if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;pan(mx-pmid.x,my-pmid.y);pmid={x:mx,y:my};if(d>0&&pinch>0)zoomAt(mx,my,S.view.z+Math.log2(d/pinch));pinch=d;return}
+ const ll=unproj(x,y);$('#coords').textContent=ll.lat.toFixed(6)+', '+ll.lon.toFixed(6);
+ if(down){if(!down.moved&&Math.hypot(x-down.x,y-down.y)>(touch?10:4))down.moved=true;
+  if(down.moved){if(down.node){if(!down.snap){snapshot();down.snap=true}down.node.lat=ll.lat;down.node.lon=ll.lon;R=compute();redraw()}else pan(x-down.lx,y-down.ly)}
+  down.lx=x;down.ly=y}
+ else{cv.style.cursor=tool==='sel'?(hitNode(x,y)||hitCable(x,y)?'pointer':'grab'):'crosshair';if(chain)redraw()}});
+const up=e=>{ptrs.delete(e.pointerId);if(pinch){if(ptrs.size<2)pinch=null;return}
+ if(down){if(!down.moved)click(down.x,down.y);else if(down.node)recalc()}down=null;if(touch){mouse=null;redraw()}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinch=null;down=null});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.offsetX,e.offsetY,S.view.z-e.deltaY*(e.deltaMode?0.08:0.0025))},{passive:false});
+cv.addEventListener('contextmenu',e=>{e.preventDefault();endChain()});
+// sin esto, el clic que el celular genera después del toque caería en el panel recién abierto y sacaría el teclado
+cv.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
+cv.addEventListener('dblclick',()=>{if(tool==='cable'&&!touch)endChain()});
+function endChain(){if(chain){chain=null;redraw()}}
+function click(x,y){const ll=unproj(x,y),hn_=hitNode(x,y),hc=hn_?null:hitCable(x,y);
+ if(tool==='sel'){sel=hn_?{k:'n',id:hn_.id}:hc?{k:'c',id:hc.id}:null;showAll=false;if(sel)tab='elem';renderPanel();redraw();sheet(!!sel);return}
+ if(tool==='cable'){
+  if(!chain){if(hn_){chain=hn_.id;redraw()}else toast('Empieza el cable '+(mob()?'tocando':'haciendo clic en')+' un elemento (por ejemplo la OLT)');return}
+  if(hn_&&hn_.id===chain)return;snapshot();const h=+$('#ch').value;const tgt=hn_||mk('poste',ll);
+  if(link(chain,tgt.id,h)){chain=tgt.t==='onu'?null:tgt.id;recalc()}else{if(!hn_)S.nodes.pop(),S.cnt.poste--;undo.pop()}
+  return}
+ if(hn_){sel={k:'n',id:hn_.id};tab='elem';renderPanel();redraw();sheet(true);return}
+ snapshot();const n=mk(tool,ll);
+ if(hc&&tool!=='onu'&&tool!=='olt')splitCable(hc,n);
+ if(tool==='onu'){let best=null,bd=400;for(const q of S.nodes){if(q.t!=='nap')continue;const r=R.node.get(q.id);if(r&&r.used>=r.nOut)continue;const d=dist(q,n);if(d<bd){bd=d;best=q}}
+  if(best)S.cables.push({id:'c'+S.seq++,a:best.id,b:n.id,h:1,ext:0,map:{}})}
+ sel={k:'n',id:n.id};tab='elem';recalc()}
+function setTool(t){if(t!=='sel')sheet(false);tool=t;chain=null;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#cableopts').style.display=t==='cable'?'flex':'none';cv.style.cursor=t==='sel'?'grab':'crosshair';redraw()}
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase();
+ if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();doUndo();return}if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(k==='escape'){if(chain)endChain();else setTool('sel')}else if(k==='delete'||k==='backspace'){delSel()}else if(k==='v')setTool('sel');else if(k==='c')setTool('cable');
+ else for(const t in TYPES)if(TYPES[t].key===k)setTool(t)});
+let toastT;function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>el.style.display='none',3200)}
+function recalc(){R=compute();renderPanel();redraw();save()}
+
+/* ---------- panel ---------- */
+const F=(l,h)=>`<div class="f"><label>${l}</label>${h}</div>`;
+const num=(f,v,step,attr)=>`<input type="number" step="${step||1}" data-f="${f}" data-num value="${v??0}" ${attr||''}>`;
+const opt=(v,l,cur)=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${l}</option>`;
+function trail(s){let p=0,h='<table><tr><th>Tramo</th><th class="n">dB</th><th class="n">dBm</th></tr>';
+ s.tr.forEach((t,i)=>{p=i?p+t.d:t.d;h+=`<tr><td>${t.f?'Fibra '+fm(t.m):esc(t.t)}</td><td class="n">${i?(t.f?'−'+Math.abs(t.d).toFixed(2):fdb(t.d)):''}</td><td class="n">${fdb(p)}</td></tr>`});return h+'</table>'}
+function panelNode(n){const r=R.node.get(n.id)||{in:[]},T=TYPES[n.t],inC=R.inc.get(n.id);
+ let h=`<h3><span class="chip" style="background:${T.col};width:13px;height:13px"></span>${T.n}</h3>`;
+ h+=F('Nombre',`<input data-f="name" value="${esc(n.name)}">`);
+ h+=F('Tipo',`<select data-f="t">${Object.keys(TYPES).map(t=>opt(t,TYPES[t].n,n.t)).join('')}</select>`);
+ if(n.t==='olt'){h+='<h4>Puertos PON</h4>'+F('Número de puertos PON',num('npon',n.npon,1,'min=1 max=32'))+F('Potencia de salida Tx (dBm)',num('tx',n.tx,0.5))+
+  '<div class="mu small">Referencia GPON: clase B+ de +1.5 a +5 dBm · C+ de +3 a +7 · C++ de +6 a +10. Usa el valor real de tu módulo SFP.</div>'}
+ if(splits(n)){const nin=r.nin||0;
+  h+='<h4>Splitter</h4>';
+  h+=F('Hilo de entrada',`<select data-f="ih" data-num>${opt(0,'Auto: primer hilo con señal',n.ih||0)}${Array.from({length:Math.max(nin,1)},(_,i)=>opt(i+1,(i+1)+' · '+hn(i+1),n.ih)).join('')}</select>`);
+  h+=F('Desbalanceado (derivación)',`<select data-f="tap" data-num>${opt(0,'Ninguno',n.tap)}${Object.keys(TAP).map(t=>opt(t,t+' / '+(100-t),n.tap)).join('')}</select>`);
+  h+=F('Splitter balanceado',`<select data-f="spl" data-num>${opt(1,'Ninguno',n.spl)}${SPLS.map(s=>opt(s,'1:'+s+'  ('+S.cfg.spl[s]+' dB)',n.spl)).join('')}</select>`);
+  if(n.t==='nx')h+='<div class="mu small" style="margin:4px 0">Caja de ampliación: el hilo ya llega iluminado; se instala el splitter y se activa cuando crezca la zona. Para activarla cambia el Tipo a Caja NAP.</div>';
+  if(n.tap)h+=`<div class="mu small">El ${n.tap}% entra al splitter de esta caja y el ${100-n.tap}% sigue por el mismo hilo hacia la siguiente.</div>`}
+ h+='<h4>Pérdidas en este punto</h4>'+F('Fusiones',num('fus',n.fus,1,'min=0'))+F('Conectores',num('con',n.con,1,'min=0'))+F('Pérdida extra (dB)',num('ext',n.ext,0.1));
+ if(n.t!=='olt')h+=F('Reserva de cable (m)',num('res',n.res,5,'min=0'));
+ h+='<h4>Resultado</h4>';
+ if(n.t==='onu'){const s=r.sig,p=s?s.p:null;
+  h+=`<div class="card"><div class="big st-${st(p)}">${p==null?'— dBm':fdb(p)+' dBm'}</div><div class="st-${st(p)}">${STT(p)}</div>`;
+  if(s){const up=S.cfg.onuTx-((s.tr[0].d-s.p)-s.m*S.cfg.att/1000+s.m*S.cfg.attUp/1000);
+   h+=`<div class="small mu" style="margin-top:6px">${esc(s.pon)} · ${fm(s.m)} de fibra · pérdida total ${(s.tr[0].d-s.p).toFixed(1)} dB<br>Subida (1310 nm) llegando a la OLT: <span class="st-${up>=S.cfg.oltSens?'ok':'bad'}">${fdb(up)} dBm</span></div>`}
+  h+='</div>';if(s)h+='<details open><summary>Presupuesto óptico paso a paso</summary>'+trail(s)+'</details>';
+  else if(!inC)h+='<div class="mu small">Sin cable. Usa la herramienta Cable desde una caja NAP hasta este cliente.</div>'}
+ else if(splits(n)){const a=r.A,s=r.S;
+  h+=`<div class="card"><table><tr><td>Entrada (hilo ${r.ih} · ${hn(r.ih)})</td><td class="n">${a?fdb(a.p)+' dBm':'sin señal'}</td></tr>`+
+   `<tr><td>${n.spl>1?'En cada puerto 1:'+n.spl:'Salida'}</td><td class="n st-${stN(s?s.p:null)}"><b>${s?fdb(s.p)+' dBm':'—'}</b></td></tr>`+
+   (n.tap?`<tr><td>Continúa (${100-n.tap}%)</td><td class="n">${r.T?fdb(r.T.p)+' dBm':'—'}</td></tr>`:'')+
+   `<tr><td>Puertos usados</td><td class="n">${r.used} / ${r.nOut}</td></tr></table></div>`;
+  if(r.ports.length){h+='<table><tr><th>Puerto</th><th>Hacia</th><th class="n">Llega</th></tr>';
+   for(const p of r.ports.slice().sort((x,y)=>x.i-y.i)){const to=R.N.get(p.c.b),sg=R.cable.get(p.c.id).sig[p.k];h+=`<tr class="row" data-go="${to.id}"><td>${p.i}</td><td>${esc(to.name)}${p.c.h>1?' · hilo '+p.k:''}</td><td class="n">${sg?fdb(sg.p):'—'}</td></tr>`}h+='</table>'}
+  if(s)h+='<details><summary>Presupuesto óptico hasta el puerto</summary>'+trail(s)+'</details>'}
+ else if(n.t==='olt'){const cs=R.out.get(n.id)||[];h+=cs.length?`<div class="mu small">${cs.length} cable(s) de salida. Selecciona un cable para elegir qué hilo va a cada puerto PON.</div>`:'<div class="mu small">Aún sin cables. Elige Cable y '+(mob()?'toca la OLT':'haz clic aquí')+' para empezar la ruta.</div>'}
+ else{const lit=[];r.in.forEach((s,k)=>{if(s)lit.push([k,s])});
+  if(lit.length){h+='<table><tr><th>Hilo iluminado</th><th>PON</th><th class="n">dBm aquí</th></tr>'+lit.map(([k,s])=>`<tr><td>${chip(k)}${k} · ${hn(k)}</td><td class="small">${esc(s.pon)}</td><td class="n">${fdb(s.p)}</td></tr>`).join('')+'</table>'}
+  else h+='<div class="mu small">Ningún hilo con señal llega a este punto.</div>'}
+ h+=`<div class="acts"><button class="btn" data-act="center">Centrar en mapa</button><button class="btn danger" data-act="del">Eliminar</button></div>`;
+ h+=`<div class="mu small" style="margin-top:8px">${n.lat.toFixed(6)}, ${n.lon.toFixed(6)}</div>`;return h}
+function panelCable(c){const rc=R.cable.get(c.id),a=R.N.get(c.a),b=R.N.get(c.b);if(!rc)return'';
+ let h=`<h3>Cable ${esc(a.name)} → ${esc(b.name)}</h3>`;
+ h+=F('Número de hilos',`<select data-f="h" data-num>${HILOS.concat(HILOS.includes(c.h)?[]:[c.h]).sort((x,y)=>x-y).map(x=>opt(x,x+(x===1?' (drop)':''),c.h)).join('')}</select>`);
+ h+=F('Metros adicionales',num('ext',c.ext,5));
+ h+=`<div class="card"><table><tr><td>Distancia en mapa</td><td class="n">${fm(geoLen(c))}</td></tr><tr><td>Longitud de cable (holgura ${S.cfg.holg}%)</td><td class="n"><b>${fm(rc.len)}</b></td></tr><tr><td>Atenuación del tramo</td><td class="n">${(rc.len/1000*S.cfg.att).toFixed(2)} dB</td></tr></table></div>`;
+ h+='<h4>Hilos</h4><table><tr><th>Hilo</th><th>Conectado en '+esc(a.name)+' a</th><th class="n">Llega</th></tr>';
+ let hidden=0;for(let k=1;k<=c.h;k++){const m=rc.src[k],s=rc.sig[k];if(c.h>24&&!showAll&&k>12&&!s&&m.auto){hidden++;continue}
+  const val=m.auto?'auto':m.t==='none'?'none':m.t+':'+m.i;
+  h+=`<tr><td style="white-space:nowrap">${chip(k)}${k} <span class="mu small">${hn(k)}</span></td><td><select data-map="${k}"><option value="${val}" selected>${m.auto?'Auto: ':''}${esc(srcName(m,a))}</option></select></td><td class="n st-${s?(b.t==='onu'?st(s.p):'ok'):'off'}">${s?fdb(s.p):'—'}</td></tr>`}
+ h+='</table>';if(hidden)h+=`<button class="btn" data-act="all" style="margin-top:6px">Ver los ${hidden} hilos restantes</button>`;
+ h+=`<div class="acts"><button class="btn" data-act="run" title="Pone este número de hilos en todos los tramos poste a poste de la misma ruta">Aplicar hilos a todo el tramo</button><button class="btn danger" data-act="del">Eliminar</button></div>`;return h}
+function panelRes(){const onus=S.nodes.filter(n=>n.t==='onu').map(n=>({n,s:(R.node.get(n.id)||{}).sig})),pons=new Map();
+ for(const o of onus){if(!o.s)continue;const g=pons.get(o.s.pon)||{c:0,min:99,max:-99,far:0};g.c++;g.min=Math.min(g.min,o.s.p);g.max=Math.max(g.max,o.s.p);g.far=Math.max(g.far,o.s.m);pons.set(o.s.pon,g)}
+ let h='<h3>Resumen de la red</h3>';
+ if(!S.nodes.length)return h+'<div class="mu">Aún no hay elementos en el mapa.</div>';
+ for(const [k,g] of pons)h+=`<div class="card"><b>${esc(k)}</b><table><tr><td>Clientes</td><td class="n">${g.c}</td></tr><tr><td>Peor potencia</td><td class="n st-${st(g.min)}">${fdb(g.min)} dBm</td></tr><tr><td>Mejor potencia</td><td class="n st-${st(g.max)}">${fdb(g.max)} dBm</td></tr><tr><td>Cliente más lejano</td><td class="n">${fm(g.far)}</td></tr></table></div>`;
+ if(R.warn.length){h+='<h4>Avisos ('+R.warn.length+')</h4>'+R.warn.slice(0,40).map(w=>`<div class="warnli row" data-go="${w.id}">⚠ ${esc(w.t)}</div>`).join('')}
+ const naps=S.nodes.filter(splits).sort((x,y)=>x.t===y.t?x.name.localeCompare(y.name,'es',{numeric:true}):['splitter','nap','nx'].indexOf(x.t)-['splitter','nap','nx'].indexOf(y.t));
+ if(naps.length){h+='<h4>Splitters y cajas NAP</h4><table><tr><th>Nombre</th><th>Config.</th><th class="n">Puertos</th><th class="n">dBm</th></tr>'+naps.map(n=>{const r=R.node.get(n.id),p=r.S?r.S.p:null;return`<tr class="row" data-go="${n.id}"><td>${esc(n.name)}</td><td class="small">${n.tap?n.tap+'/'+(100-n.tap)+' ':''}${n.spl>1?'1:'+n.spl:''}</td><td class="n">${r.used}/${r.nOut}</td><td class="n st-${stN(p)}">${p==null?'—':fdb(p)}</td></tr>`}).join('')+'</table>'}
+ if(onus.length){h+='<h4>Clientes (de peor a mejor)</h4><table><tr><th>Cliente</th><th class="n">Fibra</th><th class="n">dBm</th></tr>'+onus.sort((x,y)=>(x.s?x.s.p:-999)-(y.s?y.s.p:-999)).map(o=>`<tr class="row" data-go="${o.n.id}"><td>${esc(o.n.name)}</td><td class="n">${o.s?fm(o.s.m):'—'}</td><td class="n st-${st(o.s?o.s.p:null)}">${o.s?fdb(o.s.p):'sin señal'}</td></tr>`).join('')+'</table>'}
+ const mat=new Map(),cnt={};for(const c of S.cables){const rc=R.cable.get(c.id);if(rc)mat.set(c.h,(mat.get(c.h)||0)+rc.len)}
+ for(const n of S.nodes){const k=splits(n)?TYPES[n.t].n+(n.tap?' '+n.tap+'/'+(100-n.tap):'')+(n.spl>1?' 1:'+n.spl:''):TYPES[n.t].n;cnt[k]=(cnt[k]||0)+1}
+ h+='<h4>Materiales</h4><table>'+[...mat].sort((x,y)=>x[0]-y[0]).map(([k,m])=>`<tr><td>Cable de ${k} hilo${k>1?'s':''}</td><td class="n">${fm(m)}</td></tr>`).join('')+Object.keys(cnt).sort().map(k=>`<tr><td>${esc(k)}</td><td class="n">${cnt[k]}</td></tr>`).join('')+'</table>';
+ const inR=new Set();S.cables.forEach(c=>{inR.add(c.a);inR.add(c.b)});const pr=S.nodes.filter(n=>n.pole&&inR.has(n.id)).length,pf=S.nodes.filter(n=>n.pole&&!inR.has(n.id)).length;
+ if(pr||pf)h+=`<table style="margin-top:6px"><tr><td>Postes en ruta de fibra (herraje)</td><td class="n">${pr}</td></tr><tr><td>Postes sin fibra</td><td class="n">${pf}</td></tr></table>`;
+ const res=S.nodes.reduce((s,n)=>s+(+n.res||0),0);if(res)h+=`<div class="mu small" style="margin-top:6px">Además, ${fm(res)} de cable en reservas (no incluido arriba).</div>`;
+ return h}
+function panelCfg(){const c=S.cfg,ci=(k,l,step)=>F(l,`<input type="number" step="${step}" data-c="${k}" value="${c[k]}">`);
+ return'<h3>Parámetros de cálculo</h3><h4>Fibra y uniones</h4>'+ci('att','Atenuación bajada 1490 nm (dB/km)',0.01)+ci('attUp','Atenuación subida 1310 nm (dB/km)',0.01)+ci('fus','Pérdida por fusión (dB)',0.01)+ci('con','Pérdida por conector (dB)',0.05)+ci('holg','Holgura de cable sobre el mapa (%)',0.5)+
+ '<h4>Equipo del cliente (ONU)</h4>'+ci('sens','Sensibilidad mínima (dBm)',0.5)+ci('mar','Margen de seguridad (dB)',0.5)+ci('ovl','Saturación (dBm)',0.5)+ci('onuTx','Potencia Tx de la ONU (dBm)',0.5)+ci('oltSens','Sensibilidad de la OLT (dBm)',0.5)+
+ '<h4>Pérdida de splitters balanceados (dB)</h4>'+SPLS.map(s=>F('1:'+s,`<input type="number" step="0.1" data-cs="${s}" value="${c.spl[s]}">`)).join('')+
+ '<h4>Splitters desbalanceados (referencia)</h4><table><tr><th>Relación</th><th class="n">Rama menor</th><th class="n">Rama mayor</th></tr>'+Object.keys(TAP).map(t=>`<tr><td>${t} / ${100-t}</td><td class="n">${TAP[t][0]} dB</td><td class="n">${TAP[t][1]} dB</td></tr>`).join('')+'</table>'+
+ '<div class="acts"><button class="btn" data-act="cfgreset">Restaurar valores típicos</button></div><div class="mu small" style="margin-top:8px">Son valores típicos de diseño. Sustitúyelos por los de la hoja de datos de tu material para un cálculo más fiel.</div>'}
+function renderPanel(){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));let h='';
+ if(tab==='res')h=panelRes();else if(tab==='cfg')h=panelCfg();
+ else{const o=sel&&(sel.k==='n'?node(sel.id):cable(sel.id));if(!o){sel=null;h='<h3>Ningún elemento seleccionado</h3>'+(mob()?'<div class="mu">Con la herramienta <b>Seleccionar</b> toca un elemento o un cable para ver su potencia y cambiar splitter, hilos y pérdidas. Para moverlo, tócalo primero y luego arrástralo.</div>':'<div class="mu">Con la herramienta <b>Seleccionar</b> haz clic en un elemento o en un cable para ver su potencia y cambiar splitter, hilos y pérdidas. Arrastra un elemento para moverlo; <b>Supr</b> lo elimina.</div>')}
+  else h=sel.k==='n'?panelNode(o):panelCable(o)}
+ $('#panel').innerHTML=h}
+const side=$('#side');
+// celular: el panel es una hoja plegable; el mapa conserva su posición y el elemento elegido queda a la vista
+let sheetSh=false;
+function sheet(on){if(!mob()||side.classList.contains('open')===on)return;const w0=W,h0=H;side.classList.toggle('open',on);$('#bSheet').textContent=on?'▾':'▴';
+ resize();if(!w0||!h0)return;const n=on&&sel&&sel.k==='n'&&node(sel.id);if(on)sheetSh=!!sel;let dx=(w0-W)/2,dy=(h0-H)/2;if(sheetSh)pan(dx,dy);
+ if(n){const [x,y]=proj(n),m=50;dx=x<m?m-x:x>W-m?W-m-x:0;dy=y<m?m-y:y>H-m?H-m-y:0;if(dx||dy)pan(dx,dy)}}
+$('#bSheet').onclick=()=>sheet(!side.classList.contains('open'));
+MOBQ.addEventListener('change',()=>renderPanel());
+side.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb){const same=tab===tb.dataset.tab;tab=tb.dataset.tab;renderPanel();sheet(!(same&&side.classList.contains('open')));return}
+ const go=e.target.closest('[data-go]');if(go){const n=node(go.dataset.go);if(n){sel={k:'n',id:n.id};tab='elem';goTo(n.lat,n.lon,Math.max(S.view.z,17));renderPanel()}return}
+ const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+ if(act==='del')delSel();else if(act==='all'){showAll=true;renderPanel()}
+ else if(act==='center'){const n=node(sel.id);goTo(n.lat,n.lon,Math.max(S.view.z,17))}
+ else if(act==='run'){snapshot();applyRun(cable(sel.id));recalc();toast('Hilos aplicados a todo el tramo')}
+ else if(act==='cfgreset'){snapshot();S.cfg=JSON.parse(JSON.stringify(CFG0));recalc()}});
+function fillMap(s){if(s.dataset.full)return;s.dataset.full=1;const c=cable(sel.id),a=node(c.a),r=R.node.get(a.id),cur=s.value;let h=opt('auto','Automático',cur)+opt('none','Sin conexión',cur);
+ if(a.t==='olt')for(let i=1;i<=a.npon;i++)h+=opt('pon:'+i,'PON '+i,cur);
+ if(splits(a))for(let i=1;i<=r.nOut;i++)h+=opt('spl:'+i,srcName({t:'spl',i},a),cur);
+ if(a.t!=='olt')for(let i=1;i<=(r.nin||0);i++)h+=opt('pass:'+i,srcName({t:'pass',i},a),cur);
+ s.innerHTML=h;s.value=cur}
+side.addEventListener('pointerdown',e=>{if(e.target.dataset&&e.target.dataset.map)fillMap(e.target)});
+side.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.map)fillMap(e.target)});
+side.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+ if(d.c||d.cs){snapshot();const v=parseFloat(t.value);if(!isNaN(v)){if(d.c)S.cfg[d.c]=v;else S.cfg.spl[d.cs]=v}recalc();return}
+ if(!sel)return;const o=sel.k==='n'?node(sel.id):cable(sel.id);if(!o)return;
+ if(d.map){snapshot();const v=t.value,k=+d.map;o.map=o.map||{};if(v==='auto')delete o.map[k];else if(v==='none')o.map[k]={t:'none'};else{const [a,b]=v.split(':');o.map[k]={t:a,i:+b}}recalc();return}
+ if(!d.f)return;snapshot();
+ if(d.f==='t')setType(o,t.value);
+ else if('num' in d){let v=parseFloat(t.value);if(isNaN(v))v=0;if(['fus','con','res'].includes(d.f))v=Math.max(0,v);if(d.f==='npon')v=Math.max(1,Math.min(32,Math.round(v)));if(d.f==='h')v=Math.max(1,Math.round(v));o[d.f]=v}
+ else o[d.f]=t.value||o[d.f];
+ recalc()});
+
+/* ---------- barra superior ---------- */
+const ICON={sel:'<path d="M7 3l12 9-6 1 3 6-3 1-3-6-4 4z" fill="currentColor"/>',cable:'<path d="M3 17c5-9 9 5 14-6 1-2 3-3 6-3" fill="none" stroke="#35d0ba" stroke-width="2.5" stroke-linecap="round"/>',
+ olt:'<rect x="3" y="5" width="20" height="12" rx="3" fill="#4c8dff"/>',poste:'<circle cx="13" cy="11" r="5" fill="#e8ecf2"/>',reserva:'<circle cx="13" cy="11" r="6" fill="none" stroke="#ff9f43" stroke-width="3"/>',
+ empalme:'<rect x="4" y="7" width="18" height="8" rx="4" fill="#b98cff"/>',splitter:'<path d="M5 11L21 3v16z" fill="#ffd84a"/>',nap:'<rect x="5" y="3" width="16" height="16" rx="3" fill="#35d0ba"/>',nx:'<rect x="4" y="3" width="18" height="16" rx="3" fill="#241b33" stroke="#c79bff" stroke-width="2" stroke-dasharray="3 2"/><text x="13" y="14.5" font-size="8" font-weight="800" fill="#c79bff" text-anchor="middle" font-family="system-ui">NX</text>',onu:'<path d="M13 2l9 8-2 9H6L4 10z" fill="#3ddc84"/>'};
+$('#tools').innerHTML=[['sel','Seleccionar','V'],['cable','Cable','C'],0,...Object.keys(TYPES).map(t=>[t,TYPES[t].n,TYPES[t].key.toUpperCase()])].map(x=>x?`<button data-t="${x[0]}" title="${x[1]} (${x[2]})"><svg viewBox="0 0 26 22">${ICON[x[0]]}</svg>${x[1]}<kbd>${x[2]}</kbd></button>`:'<hr>').join('');
+$('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.t)});
+$('#ch').innerHTML=HILOS.map(h=>opt(h,h,12)).join('');
+$('#layer').innerHTML=Object.keys(LAYERS).map(k=>opt(k,LAYERS[k].n,S.layer)).join('');
+$('#layer').addEventListener('change',e=>{S.layer=e.target.value;tLoads=0;tErrs=0;$('#notile').style.display='none';redraw();save()});
+$('#pname').value=S.name;$('#pname').addEventListener('change',e=>{S.name=e.target.value||'Mi red FTTH';save()});
+$('#bUndo').onclick=doUndo;
+let clr=0;$('#bClear').onclick=e=>{if(Date.now()-clr<3000){snapshot();S.nodes=[];S.cables=[];S.cnt={};sel=null;chain=null;recalc();e.target.textContent='Limpiar';clr=0}else{clr=Date.now();e.target.textContent=mob()?'¿Seguro? Toca otra vez':'¿Seguro? Clic otra vez';setTimeout(()=>{e.target.textContent='Limpiar'},3000)}};
+$('#bSave').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download=(S.name||'red-ftth').replace(/[^\w\-]+/g,'_')+'.json';document.body.appendChild(a);a.click();a.remove();toast('Proyecto guardado como archivo .json')}catch(_){toast('No se pudo descargar el archivo aquí')}};
+$('#bOpen').title='Abre un proyecto .json o importa postes desde .kmz / .kml';
+$('#bOpen').onclick=()=>$('#file').click();
+// iOS y Android pueden dejar en gris los .kmz/.kml si se filtra por extensión; el tipo se revisa al abrir
+if(matchMedia('(pointer:coarse)').matches)$('#file').removeAttribute('accept');
+const menu=$('#menu'),menuOpen=on=>{menu.classList.toggle('open',on);$('#bMenu').setAttribute('aria-expanded',on)};
+$('#bMenu').onclick=()=>menuOpen(!menu.classList.contains('open'));
+menu.addEventListener('click',e=>{if(e.target.id!=='bClear')menuOpen(false)});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#menu,#bMenu'))menuOpen(false)});
+$('#bEnd').onclick=endChain;
+$('#hintx').onclick=()=>$('#hint').classList.add('off');
+$('#notile').onclick=()=>{noTileOff=true;$('#notile').style.display='none'};
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;
+ if(/\.km[lz]$/i.test(f.name)){importKM(f).catch(err=>toast('No se pudo leer el archivo: '+err.message));e.target.value='';return}
+ f.text().then(t=>{try{const o=JSON.parse(t);if(!Array.isArray(o.nodes)||!Array.isArray(o.cables))throw 0;snapshot();load(o);$('#pname').value=S.name;$('#layer').value=S.layer;if(mob())fit();recalc();toast('Proyecto abierto: '+S.name)}catch(_){toast('Ese archivo no es un proyecto válido')}});e.target.value=''});
+/* ---------- KMZ / KML ---------- */
+async function unzipKml(buf){const d=new DataView(buf),u8=new Uint8Array(buf);let e=-1;
+ for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--)if(d.getUint32(i,true)===0x06054b50){e=i;break}
+ if(e<0)throw new Error('no es un KMZ válido');let n=d.getUint16(e+10,true),o=d.getUint32(e+16,true);const ents=[];
+ for(let i=0;i<n;i++){if(d.getUint32(o,true)!==0x02014b50)break;const m=d.getUint16(o+10,true),cs=d.getUint32(o+20,true),nl=d.getUint16(o+28,true),xl=d.getUint16(o+30,true),cl=d.getUint16(o+32,true),lo=d.getUint32(o+42,true);
+  ents.push({m,cs,lo,name:new TextDecoder().decode(u8.subarray(o+46,o+46+nl))});o+=46+nl+xl+cl}
+ const ent=ents.find(x=>/(^|\/)doc\.kml$/i.test(x.name))||ents.find(x=>/\.kml$/i.test(x.name));if(!ent)throw new Error('el KMZ no trae un .kml');
+ const lo=ent.lo,start=lo+30+d.getUint16(lo+26,true)+d.getUint16(lo+28,true),raw=u8.slice(start,start+ent.cs);
+ if(ent.m===0)return new TextDecoder().decode(raw);if(ent.m!==8)throw new Error('compresión no soportada');
+ const ds=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(ds).text()}
+async function importKM(f){const txt=/\.kmz$/i.test(f.name)?await unzipKml(await f.arrayBuffer()):await f.text();
+ const x=new DOMParser().parseFromString(txt,'application/xml'),pms=[...x.getElementsByTagName('Placemark')];let np=0,no=0,nl=0;const add=[];
+ for(const pm of pms){const nm=(pm.getElementsByTagName('name')[0]||{}).textContent||'',pt=pm.getElementsByTagName('Point')[0];
+  if(!pt){if(pm.getElementsByTagName('LineString').length)nl++;continue}
+  const c=(pt.getElementsByTagName('coordinates')[0]||{}).textContent||'',[lon,lat]=c.trim().split(',').map(Number);if(!isFinite(lat)||!isFinite(lon))continue;add.push({nm:nm.trim(),lat,lon})}
+ if(!add.length)return toast('No encontré puntos en el archivo');snapshot();
+ for(const a of add){if(/\bolt\b|site/i.test(a.nm)&&!S.nodes.some(n=>n.t==='olt')){const n=mk('olt',a);n.name=a.nm;no++;continue}
+  const n=mk('poste',a);if(a.nm)n.name=a.nm;n.pole=true;np++}
+ const la=add.map(a=>a.lat),lo=add.map(a=>a.lon);goTo((Math.min(...la)+Math.max(...la))/2,(Math.min(...lo)+Math.max(...lo))/2,17);
+ if(mob())fit();
+ recalc();
+ toast(`Importados ${np} postes${no?' y la OLT':''} desde ${f.name}${nl?` (${nl} líneas ignoradas)`:''}`)}
+function exportKml(){const X=s=>esc(s).replace(/'/g,'&apos;'),hex=c=>{c=c.replace('#','');return'ff'+c.slice(4,6)+c.slice(2,4)+c.slice(0,2)};
+ let k=`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${X(S.name)}</name>`;
+ for(const t in TYPES)k+=`<Style id="t_${t}"><IconStyle><color>${hex(TYPES[t].col)}</color><scale>${t==='poste'?0.6:1}</scale><Icon><href>http://maps.google.com/mapfiles/kml/paddle/wht-blank.png</href></Icon></IconStyle></Style>`;
+ for(const h of [...new Set(S.cables.map(c=>c.h))])k+=`<Style id="c_${h}"><LineStyle><color>${h===1?'ffffe79b':'ffbad035'}</color><width>${h===1?2:h<=6?3:h<=12?4:6}</width></LineStyle></Style>`;
+ for(const t in TYPES){const ns=S.nodes.filter(n=>n.t===t);if(!ns.length)continue;k+=`<Folder><name>${X(TYPES[t].n)}</name>`;
+  for(const n of ns){const r=R.node.get(n.id),p=n.t==='onu'?(r&&r.sig?r.sig.p:null):(r&&r.S?r.S.p:null);
+   k+=`<Placemark><name>${X(n.name)}</name><description>${X(TYPES[n.t].n+(splits(n)&&n.spl>1?' 1:'+n.spl:'')+(p!=null?' · '+p.toFixed(1)+' dBm':''))}</description><styleUrl>#t_${n.t}</styleUrl><Point><coordinates>${n.lon},${n.lat},0</coordinates></Point></Placemark>`}
+  k+='</Folder>'}
+ k+='<Folder><name>Cables</name>';for(const c of S.cables){const a=node(c.a),b=node(c.b),rc=R.cable.get(c.id);if(!a||!b)continue;
+  k+=`<Placemark><name>${X(a.name+' → '+b.name)}</name><description>${c.h} hilos · ${rc?fm(rc.len):''}</description><styleUrl>#c_${c.h}</styleUrl><LineString><tessellate>1</tessellate><coordinates>${a.lon},${a.lat},0 ${b.lon},${b.lat},0</coordinates></LineString></Placemark>`}
+ k+='</Folder></Document></kml>';
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([k],{type:'application/vnd.google-earth.kml+xml'}));a.download=(S.name||'red-ftth').replace(/[^\w\-]+/g,'_')+'.kml';document.body.appendChild(a);a.click();a.remove();toast('KML exportado')}catch(_){toast('No se pudo descargar el archivo aquí')}}
+$('#bKml').onclick=exportKml;
+const q=$('#q'),qres=$('#qres');
+q.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const v=q.value.trim(),m=v.match(/^(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)$/);
+ if(m){goTo(+m[1],+m[2],Math.max(S.view.z,16));return}if(!v)return;qres.style.display='block';qres.innerHTML='<div class="mu">Buscando…</div>';
+ fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=es&q='+encodeURIComponent(v)).then(r=>r.json()).then(a=>{
+  qres.innerHTML=a.length?a.map(x=>`<div data-lat="${+x.lat}" data-lon="${+x.lon}">${esc(x.display_name)}</div>`).join(''):'<div class="mu">Sin resultados</div>'})
+  .catch(()=>{qres.style.display='none';toast('Búsqueda no disponible. Pega las coordenadas como: lat, lon')})});
+qres.addEventListener('click',e=>{const d=e.target.closest('[data-lat]');if(d){goTo(+d.dataset.lat,+d.dataset.lon,16);qres.style.display='none'}});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#searchbox'))qres.style.display='none'});
+setTool('sel');R=compute();renderPanel();resize();if(nuevo&&mob())fit();
+</script>
+</body>
+</html>
